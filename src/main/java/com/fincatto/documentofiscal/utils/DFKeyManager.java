@@ -24,7 +24,7 @@ public class DFKeyManager implements X509KeyManager, DFLog {
     
     public DFKeyManager(DFConfig config) throws KeyStoreException {
         this.ks = config.getCertificadoKeyStore();
-        this.alias = getAlias(this.ks);
+        this.alias = getAlias(this.ks, config);
         this.password = config.getCertificadoSenha();
     }
     
@@ -65,6 +65,24 @@ public class DFKeyManager implements X509KeyManager, DFLog {
         }
     }
     
+    /**
+     * Alias escolhido pela configuração (o mesmo que assina o XML; no jkaw, o que casa com o
+     * documento da filial). Sem alias configurado, ou se ele não tiver chave privada, o primeiro
+     * alias com chave do keystore, como antes.
+     */
+    private static String getAlias(final KeyStore ks, final DFConfig config) throws KeyStoreException {
+        String configurado = null;
+        try {
+            configurado = config.getCertificadoAlias();
+        } catch (Exception e) {
+            // segue para o primeiro alias com chave
+        }
+        if (configurado != null && ks.containsAlias(configurado) && ks.isKeyEntry(configurado)) {
+            return configurado;
+        }
+        return getAlias(ks);
+    }
+
     private static String getAlias(final KeyStore ks) throws KeyStoreException {
         final Enumeration<String> aliasesEnum = ks.aliases();
         while (aliasesEnum.hasMoreElements()) {

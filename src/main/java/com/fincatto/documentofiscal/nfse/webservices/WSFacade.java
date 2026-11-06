@@ -127,6 +127,17 @@ public class WSFacade {
         return wsSefinNFSe.getNFSeByChaveAcesso(nfseChaveAcesso);
     }
 
+    /**
+     * Consulta no ambiente da nota (producao ou producao restrita), independente da configuracao.
+     */
+    public NFSeSefinNacionalGetResponse getNFSeByChaveAcesso(final String nfseChaveAcesso, final boolean producao) throws Exception {
+        return wsSefinNFSe.getNFSeByChaveAcesso(nfseChaveAcesso, producao);
+    }
+
+    public String getChaveAcessoByIdDps(final String idDps, final boolean producao) throws Exception {
+        return this.wsSefinNFSe.getChaveAcessoByIdDps(idDps, producao);
+    }
+
     public NFSeSefinNacionalPostResponseSucesso emitirNFSeByDPS(final NFSeSefinNacionalDPS dps) throws Exception {
         return wsSefinNFSe.emitirNFSeByDPS(dps);
     }
