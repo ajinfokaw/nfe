@@ -126,6 +126,29 @@
 			<xs:element name="gIBSCBS" type="TCIBS" minOccurs="0"/>
 		</xs:sequence>
 	</xs:complexType>
+	<xs:complexType name="TTribSN">
+		<xs:annotation>
+			<xs:documentation>NT 2026.005: grupo gTribSN (IBS/CBS do Simples Nacional). Ajuste local até a troca pelo pacote oficial PL_CTe_400_NT2026.005.</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="gIBSSN" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="pIBSSN" type="TDec_0302_04"/>
+						<xs:element name="vIBSSN" type="TDec1302"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="gCBSSN" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="pCBSSN" type="TDec_0302_04"/>
+						<xs:element name="vCBSSN" type="TDec1302"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
 	<xs:complexType name="TTribCTe">
 		<xs:annotation>
 			<xs:documentation>Grupo de informações da Tributação do CTe</xs:documentation>
@@ -138,6 +161,11 @@
 			</xs:element>
 			<xs:element name="cClassTrib" type="TcClassTrib"/>
 			<xs:element name="gIBSCBS" type="TCIBS" minOccurs="0"/>
+			<xs:element name="gTribSN" type="TTribSN" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>NT 2026.005: composição do IBS e da CBS para o Simples Nacional</xs:documentation>
+				</xs:annotation>
+			</xs:element>
 		</xs:sequence>
 	</xs:complexType>
 	<xs:complexType name="TTribBPe">

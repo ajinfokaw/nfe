@@ -6,9 +6,9 @@ import org.simpleframework.xml.*;
 @Root(name = "EnderecoSimples")
 public class NFSeSefinNacionalEnderecoSimples {
 
-    @Element(name="CEP")
+    @Element(name="CEP", required = false)
     protected String cep;
-    @Element(name="endExt")
+    @Element(name="endExt", required = false)
     protected NFSeSefinNacionalEnderExtSimples enderecoExterior;
     @Element(name="xLgr")
     protected String logradouro;

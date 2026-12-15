@@ -1,5 +1,6 @@
 package com.fincatto.documentofiscal.nfse.webservices;
 
+import com.fincatto.documentofiscal.DFAmbiente;
 import com.fincatto.documentofiscal.DFLog;
 import com.fincatto.documentofiscal.nfse.NFSeConfig;
 import com.fincatto.documentofiscal.nfse.classes.nfsenacional.*;
@@ -16,10 +17,16 @@ import java.util.Base64;
 
 public class WSSefinNFSe implements DFLog {
 
-    // todo: adicionar URL de produção quando liberar
     public static final String URL_BASE_PRODUCAO = "https://sefin.nfse.gov.br/sefinnacional";
     public static final String URL_BASE_HOMOLOGACAO = "https://sefin.producaorestrita.nfse.gov.br/sefinnacional";
-    private static final String URL_HOMOLOGACAO_NFSE = URL_BASE_HOMOLOGACAO + "/nfse";
+
+    /**
+     * Endereco da Sefin Nacional para o ambiente. Producao restrita e a homologacao do padrao
+     * nacional: tpAmb=2 no DPS so e aceito nela, e tpAmb=1 so na producao.
+     */
+    public static String urlBase(final boolean producao) {
+        return producao ? URL_BASE_PRODUCAO : URL_BASE_HOMOLOGACAO;
+    }
 
     private final NFSeObjectMapper objectMapper = new NFSeObjectMapper();
     private final NFSeConfig config;
@@ -37,9 +44,51 @@ public class WSSefinNFSe implements DFLog {
      * @throws Exception
      */
     public NFSeSefinNacionalGetResponse getNFSeByChaveAcesso(final String nfseChaveAcesso) throws Exception {
-        final URI urlHomologacao = new URI(String.format("%s/%s", URL_HOMOLOGACAO_NFSE, nfseChaveAcesso));
-        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendGetRequest(urlHomologacao);
+        return getNFSeByChaveAcesso(nfseChaveAcesso, producaoDaConfig());
+    }
+
+    /**
+     * Consulta NFSe pela chave de acesso no ambiente informado (o da nota, que pode diferir do
+     * ambiente da configuracao).
+     */
+    public NFSeSefinNacionalGetResponse getNFSeByChaveAcesso(final String nfseChaveAcesso, final boolean producao) throws Exception {
+        final URI url = new URI(String.format("%s/nfse/%s", urlBase(producao), nfseChaveAcesso));
+        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendGetRequest(url);
         return this.objectMapper.convertValue(this.objectMapper.readTree(response.body()), NFSeSefinNacionalGetResponse.class);
+    }
+
+    /**
+     * Recupera a chave de acesso da NFS-e gerada a partir de um DPS ja processado (GET /dps/{id}).
+     *
+     * Serve para reconciliar emissoes em que a resposta se perdeu: com o Id do DPS
+     * ({@link com.fincatto.documentofiscal.nfse.utils.NFSeDPSUtils#gerarId}) descobre-se a chave e,
+     * com ela, o XML da nota. Por sigilo fiscal a SEFIN so responde se o certificado da conexao for
+     * de um ator da nota (prestador, tomador ou intermediario).
+     *
+     * @param idDps identificador do DPS (DPS + municipio + inscricao federal + serie + numero)
+     * @return chave de acesso da NFS-e, ou null quando nao ha nota gerada para esse DPS
+     */
+    public String getChaveAcessoByIdDps(final String idDps) throws Exception {
+        return getChaveAcessoByIdDps(idDps, producaoDaConfig());
+    }
+
+    /**
+     * Mesmo que {@link #getChaveAcessoByIdDps(String)}, no ambiente informado.
+     */
+    public String getChaveAcessoByIdDps(final String idDps, final boolean producao) throws Exception {
+        final URI url = new URI(String.format("%s/dps/%s", urlBase(producao), idDps));
+        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendGetRequest(url);
+        if (response.statusCode() == 404) {
+            return null;
+        }
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException(String.format("Erro ao consultar a DPS %s. HTTP %s: %s",
+                    idDps, response.statusCode(), response.body()));
+        }
+        final com.fasterxml.jackson.databind.JsonNode raiz = this.objectMapper.readTree(response.body());
+        // A API responde com a chave em "chaveAcesso"; o texto puro tambem e aceito por seguranca.
+        final com.fasterxml.jackson.databind.JsonNode chave = raiz.get("chaveAcesso");
+        return chave != null && !chave.isNull() ? chave.asText() : raiz.asText(null);
     }
 
     /**
@@ -57,7 +106,10 @@ public class WSSefinNFSe implements DFLog {
             gzipped = baos.toByteArray();
         };
 
-        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendPostRequest(new URI(String.format("%s", URL_HOMOLOGACAO_NFSE)), String.format("{dpsXmlGZipB64:\"%s\"}", Base64.getEncoder().encodeToString(gzipped)));
+        // O endereco segue o tpAmb do proprio DPS: mandar tpAmb=1 para a producao restrita (ou o
+        // contrario) e rejeicao certa.
+        final boolean producao = dps.getInfDPS().getTipoAmbiente() == NFSeSefinNacionalTipoAmbiente.PRODUCAO;
+        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendPostRequest(new URI(String.format("%s/nfse", urlBase(producao))), String.format("{dpsXmlGZipB64:\"%s\"}", Base64.getEncoder().encodeToString(gzipped)));
         if (response.statusCode() != 201) {
             final NFSeSefinNacionalPostResponseErro responseError = this.objectMapper.convertValue(this.objectMapper.readTree(response.body()), NFSeSefinNacionalPostResponseErro.class);
             throw new IllegalStateException(String.format("Erro ao enviar DPS. Erros: %s", responseError.getErros()));
@@ -81,8 +133,10 @@ public class WSSefinNFSe implements DFLog {
             gzipped = baos.toByteArray();
         }
 
-        final URI urlHomologacao = new URI(String.format("%s/%s/eventos", URL_HOMOLOGACAO_NFSE, pedidoRegistroEvento.getInfPedReg().getChaveAcessoNFSE()));
-        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendPostRequest(urlHomologacao, String.format("{pedidoRegistroEventoXmlGZipB64:\"%s\"}", Base64.getEncoder().encodeToString(gzipped)));
+        // Mesmo criterio do DPS: o evento vai para o ambiente do seu tpAmb.
+        final boolean producao = pedidoRegistroEvento.getInfPedReg().getTpAmb() == NFSeSefinNacionalTipoAmbiente.PRODUCAO;
+        final URI url = new URI(String.format("%s/nfse/%s/eventos", urlBase(producao), pedidoRegistroEvento.getInfPedReg().getChaveAcessoNFSE()));
+        final NFSeHttpClient.NFSeHttpResponse<String> response = new NFSeHttpClient(config).sendPostRequest(url, String.format("{pedidoRegistroEventoXmlGZipB64:\"%s\"}", Base64.getEncoder().encodeToString(gzipped)));
 
         if (response.statusCode() != 201) {
             final NFSeSefinNacionalPostResponseErro responseError = this.objectMapper.convertValue(this.objectMapper.readTree(response.body()), NFSeSefinNacionalPostResponseErro.class);
@@ -90,5 +144,9 @@ public class WSSefinNFSe implements DFLog {
         }
 
         return this.objectMapper.convertValue(this.objectMapper.readTree(response.body()), NFSeSefinNacionalPostResponseSucesso.class);
+    }
+
+    private boolean producaoDaConfig() {
+        return this.config.getAmbiente() == DFAmbiente.PRODUCAO;
     }
 }

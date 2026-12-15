@@ -11,10 +11,26 @@ public class NFSeSefinNacionalDPS {
 
     @Element(name = "infDPS")
     protected NFSeSefinNacionalInfDPS infDPS;
-    @Attribute(name = "versao", empty = "1.00")
+    @Attribute(name = "versao", empty = "1.01")
     protected String versao;
     @Element(name = "Signature", required = false)
     protected SignatureType signature;
+
+    /**
+     * Gera o XML no leiaute da NT SE/CGNFS-e 009 v1.01 (XSD de 24/11/2026): em uso na produção
+     * restrita e previsto para a produção a partir de 07/12/2026. Desligado = leiaute anterior
+     * (XSD v1.01 de 09/02/2026). Não é serializado (sem anotação Simple XML).
+     */
+    private transient boolean leiauteNT009;
+
+    public boolean isLeiauteNT009() {
+        return leiauteNT009;
+    }
+
+    public NFSeSefinNacionalDPS setLeiauteNT009(final boolean leiauteNT009) {
+        this.leiauteNT009 = leiauteNT009;
+        return this;
+    }
 
     public NFSeSefinNacionalInfDPS getInfDPS() {
         return infDPS;
@@ -47,7 +63,8 @@ public class NFSeSefinNacionalDPS {
         Persister serializer = new DFPersister();
         StringWriter writer = new StringWriter();
         serializer.write(this, writer);
-        return writer.toString();
+        final String xml = writer.toString();
+        return leiauteNT009 ? NFSeSefinNacionalLeiauteNT009.converter(xml) : xml;
     }
 
 }

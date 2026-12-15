@@ -50,7 +50,12 @@ public class DFSocketFactory implements ProtocolSocketFactory {
      * Cria um SSLContext padrão para API's REST.
      */
     public static SSLContext getDefaultSSLContext(final DFConfig config) throws UnrecoverableKeyException, KeyStoreException, NoSuchAlgorithmException, KeyManagementException {
-        return createSSLContext(createKeyManagers(config), createTrustManagers(config), config.getSSLProtocolos()[0]);
+        // DFKeyManager e não o KeyManager padrão (SunX509): o padrão só apresenta o certificado se a
+        // cadeia DENTRO do PFX chegar a uma das ACs que o servidor pede. O ADN da NFS-e Nacional
+        // (adn.nfse.gov.br) pede só as RAÍZES ICP-Brasil; PFX com apenas o certificado final (o
+        // comum) não casa, o Java não envia nada e o servidor responde "handshake_failure".
+        // O DFKeyManager sempre apresenta o certificado da filial — como já fazia o SOAP da NF-e.
+        return createSSLContext(createCustomKeyManagers(config), createTrustManagers(config), config.getSSLProtocolos()[0]);
     }
 
     /**
