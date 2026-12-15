@@ -34,6 +34,10 @@ public class CTeNotaInfoInformacoesRelativasImpostosIBSCBS extends DFBase {
   @Element(name = "gIBSCBS", required = false)
   private TCIBS gIBSCBS;
 
+  /** NT 2026.005: depois do gIBSCBS. */
+  @Element(name = "gTribSN", required = false)
+  private CTeTTribSN gTribSN;
+
   public String getCST() {
     return cst;
   }
@@ -64,6 +68,14 @@ public class CTeNotaInfoInformacoesRelativasImpostosIBSCBS extends DFBase {
 
   public void setGIBSCBS(TCIBS gIBSCBS) {
     this.gIBSCBS = gIBSCBS;
+  }
+
+  public CTeTTribSN getGTribSN() {
+    return gTribSN;
+  }
+
+  public void setGTribSN(CTeTTribSN gTribSN) {
+    this.gTribSN = gTribSN;
   }
 
   @Root(name = "gIBSCBS")
