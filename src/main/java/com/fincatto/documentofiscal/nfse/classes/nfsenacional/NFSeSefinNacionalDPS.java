@@ -17,8 +17,8 @@ public class NFSeSefinNacionalDPS {
     protected SignatureType signature;
 
     /**
-     * Gera o XML no leiaute da NT SE/CGNFS-e 009 (XSD v1.01 de 20/10/2026): exigido na produção
-     * restrita desde 20/10/2026 e na produção a partir de 01/12/2026. Desligado = leiaute anterior
+     * Gera o XML no leiaute da NT SE/CGNFS-e 009 v1.01 (XSD de 24/11/2026): em uso na produção
+     * restrita e previsto para a produção a partir de 07/12/2026. Desligado = leiaute anterior
      * (XSD v1.01 de 09/02/2026). Não é serializado (sem anotação Simple XML).
      */
     private transient boolean leiauteNT009;

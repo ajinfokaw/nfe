@@ -9,7 +9,8 @@ import org.simpleframework.xml.Root;
 @Root(name = "trib")
 public class NFSeSefinNacionalRTCInfoTributosIBSCBS {
 
-    @Element(name = "gIBSCBS")
+    // NT 009: grupo opcional; opcional para ler a NFS-e nos dois leiautes.
+    @Element(name = "gIBSCBS", required = false)
     protected NFSeSefinNacionalRTCInfoTributosSitClas situacaoClassificacaoTributaria;
 
     public NFSeSefinNacionalRTCInfoTributosSitClas getSituacaoClassificacaoTributaria() {

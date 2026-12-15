@@ -9,9 +9,11 @@ import org.simpleframework.xml.Root;
 @Root(name = "gIBSCBS")
 public class NFSeSefinNacionalRTCInfoTributosSitClas {
 
-    @Element(name = "CST")
+    // NT 009: passou para trib; opcional para ler a NFS-e nos dois leiautes.
+    @Element(name = "CST", required = false)
     protected String cst;
-    @Element(name = "cClassTrib")
+    // NT 009: passou para trib; opcional para ler a NFS-e nos dois leiautes.
+    @Element(name = "cClassTrib", required = false)
     protected String codigoClassificacaoTributaria;
     @Element(name = "cCredPres", required = false)
     protected String codigoCreditoPresumido;

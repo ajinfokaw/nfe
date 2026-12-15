@@ -13,13 +13,15 @@ import org.simpleframework.xml.Root;
 @Root(name = "IBSCBS")
 public class NFSeSefinNacionalRTCInfoIBSCBS {
 
-    @Element(name = "finNFSe")
+    // NT 009: passou para infDPS; opcional para ler a NFS-e nos dois leiautes.
+    @Element(name = "finNFSe", required = false)
     protected NFSeSefinNacionalRTCFinalidadeNFSe finalidadeNFSe;
     @Element(name = "indFinal", required = false)
     protected NFSeSefinNacionalRTCIndicadorUsoConsumoPessoal indicadorUsoConsumoPessoal;
     @Element(name = "cIndOp")
     protected String codigoIndicadorOperacao;
-    @Element(name = "indDest")
+    // NT 009: passou para infDPS; opcional para ler a NFS-e nos dois leiautes.
+    @Element(name = "indDest", required = false)
     protected NFSeSefinNacionalRTCIndicadorDestinatario indicadorDestinatario;
     @Element(name = "valores")
     protected NFSeSefinNacionalRTCInfoValoresIBSCBS valores;

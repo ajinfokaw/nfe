@@ -11,10 +11,14 @@ import org.simpleframework.xml.Root;
 @Root(name = "obra")
 public class NFSeSefinNacionalInfoObra {
 
-    @Element(name = "cObra", required = false)
-    String numeroIdentificacaoObra;
+    // Leiaute 1.01: inscImobFisc (opcional) e depois a escolha entre cObra, cCIB e end — só um
+    // dos três. A ordem dos campos é a ordem do XML.
     @Element(name = "inscImobFisc", required = false)
     String inscricaoImobiliariaFiscal;
+    @Element(name = "cObra", required = false)
+    String numeroIdentificacaoObra;
+    @Element(name = "cCIB", required = false)
+    String codigoCIB;
     @Element(name = "end", required = false)
     NFSeSefinNacionalEnderecoSimples endereco;
 
@@ -36,6 +40,19 @@ public class NFSeSefinNacionalInfoObra {
      */
     public void setNumeroIdentificacaoObra(String value) {
         this.numeroIdentificacaoObra = value;
+    }
+
+    /**
+     * Código do Cadastro Imobiliário Brasileiro (CIB), 8 caracteres. Alternativo a cObra e end.
+     *
+     * @return Código CIB
+     */
+    public String getCodigoCIB() {
+        return codigoCIB;
+    }
+
+    public void setCodigoCIB(String value) {
+        this.codigoCIB = value;
     }
 
     /**

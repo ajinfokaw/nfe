@@ -16,16 +16,19 @@ import java.io.StringReader;
 import java.io.StringWriter;
 
 /**
- * Converte o XML do DPS do leiaute vigente em produção até 30/11/2026 (XSD v1.01 de 09/02/2026)
- * para o leiaute da Nota Técnica SE/CGNFS-e 009 (XSD v1.01 de 20/10/2026), exigido na produção
- * restrita desde 20/10/2026 e na produção a partir de 01/12/2026. Sem isso a SEFIN responde
- * E1235 (Falha no esquema XML do DF-e).
+ * Converte o XML do DPS do leiaute vigente em produção até 06/12/2026 (XSD v1.01 de 09/02/2026)
+ * para o leiaute da Nota Técnica SE/CGNFS-e 009 v1.01, Releases 1 e 2 (XSD de 24/11/2026), em uso
+ * na produção restrita desde 24/11/2026 e previsto para a produção em 07/12/2026 (cronograma do
+ * CGNFS-e de 25/11/2026). Leiaute errado para o ambiente = E1235 (Falha no esquema XML do DF-e).
  *
  * <p>O modelo de classes continua sendo o do leiaute vigente; a conversão é feita sobre o XML
  * serializado, antes da assinatura. Mudanças aplicadas:</p>
  * <ul>
  *     <li>{@code infDPS/finNFSe} (obrigatório): sai de {@code IBSCBS} e vai para logo depois de
  *     {@code tpEmit} (e de {@code cMotivoEmisTI}, se houver). Único valor válido: 0 (regular).</li>
+ *     <li>{@code infDPS/indDest} (obrigatório, mesmo sem {@code IBSCBS}) e {@code infDPS/dest}:
+ *     saem de {@code IBSCBS} e vão para depois de {@code toma} (Release 2, item 2.11). Sem valor
+ *     de origem, vai 0 (o destinatário é o próprio tomador).</li>
  *     <li>{@code cServ/xDescServ}: passa para o fim do grupo (depois de {@code cNBS} e
  *     {@code cIntContrib}).</li>
  *     <li>{@code valores/vDedRed} vira {@code vAjusteBC}: {@code pDR} → {@code pAjusteBCISSQN},
@@ -39,6 +42,7 @@ public final class NFSeSefinNacionalLeiauteNT009 implements DFLog {
 
     public static final String NS = "http://www.sped.fazenda.gov.br/nfse";
     private static final String FIN_NFSE_REGULAR = "0";
+    private static final String IND_DEST_TOMADOR = "0";
 
     private NFSeSefinNacionalLeiauteNT009() {
     }
@@ -59,6 +63,7 @@ public final class NFSeSefinNacionalLeiauteNT009 implements DFLog {
             return xmlDps;
         }
         moverFinNFSe(doc, infDPS);
+        moverDestinatario(doc, infDPS);
         moverXDescServ(infDPS);
         converterDeducao(doc, infDPS);
         subirCstClassTrib(infDPS);
@@ -88,6 +93,32 @@ public final class NFSeSefinNacionalLeiauteNT009 implements DFLog {
             ancora = filho(infDPS, "tpEmit");
         }
         inserirDepois(infDPS, ancora, fin);
+    }
+
+    /** indDest e dest: de IBSCBS para infDPS, depois de toma (ou de prest, sem tomador). */
+    private void moverDestinatario(final Document doc, final Element infDPS) {
+        final Element ibscbs = filho(infDPS, "IBSCBS");
+        final Element indAntigo = filho(ibscbs, "indDest");
+        final Element destAntigo = filho(ibscbs, "dest");
+        if (indAntigo != null) {
+            ibscbs.removeChild(indAntigo);
+        }
+        if (destAntigo != null) {
+            ibscbs.removeChild(destAntigo);
+        }
+        Element ind = filho(infDPS, "indDest");
+        if (ind == null) {
+            final String valor = indAntigo != null ? indAntigo.getTextContent().trim() : "";
+            ind = texto(doc, "indDest", valor.isEmpty() ? IND_DEST_TOMADOR : valor);
+            Element ancora = filho(infDPS, "toma");
+            if (ancora == null) {
+                ancora = filho(infDPS, "prest");
+            }
+            inserirDepois(infDPS, ancora, ind);
+        }
+        if (destAntigo != null && filho(infDPS, "dest") == null) {
+            inserirDepois(infDPS, ind, destAntigo);
+        }
     }
 
     /** xDescServ vai para o fim de cServ. */
