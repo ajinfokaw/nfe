@@ -34,6 +34,9 @@ public class NFSeHttpClient implements DFLog {
         }
     }
 
+    /** Espera pela resposta de um POST (emissão de DPS, registro de evento). */
+    public static final int POST_READ_TIMEOUT_MS = 120000;
+
     private final NFSeConfig config;
 
     public NFSeHttpClient(final NFSeConfig config) {
@@ -78,7 +81,9 @@ public class NFSeHttpClient implements DFLog {
         connection.setRequestMethod("POST");
         connection.setDoOutput(true);
         connection.setConnectTimeout(30000);
-        connection.setReadTimeout(30000);
+        // O POST gera o documento na SEFIN antes de responder: desistir cedo deixa a nota gerada lá
+        // e sem retorno aqui (o reenvio colhe E0014). Por isso a leitura espera bem mais que o GET.
+        connection.setReadTimeout(POST_READ_TIMEOUT_MS);
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
 
         if (connection instanceof javax.net.ssl.HttpsURLConnection) {
